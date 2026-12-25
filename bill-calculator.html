@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>বিদ্যুৎ বিল ও ইউনিট ক্যালকুলেটর — WAVEFORM</title>
+<meta name="description" content="যন্ত্রের ওয়াট, প্রতিদিনের ব্যবহারের ঘণ্টা আর দিন দিলেই মাসিক ইউনিট (kWh) ও আনুমানিক বিদ্যুৎ বিল হিসাব করুন। বাংলাদেশের আবাসিক স্ল্যাব রেট অনুযায়ী।">
+<style>
+  :root{
+    --blue:#2557FF; --ink:#101828; --muted:#5b6b82; --bg:#f2f6ff;
+    --card:#ffffff; --line:#dbe4f5; --accent:#ffb703; --green:#0a7d4f;
+    --radius:16px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Hind Siliguri","Noto Sans Bengali","SolaimanLipi",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.55;
+    -webkit-text-size-adjust:100%;
+  }
+  .wrap{max-width:760px; margin:0 auto; padding:16px 14px 40px;}
+  header{
+    background:linear-gradient(135deg,#0b1e4b,#2557FF);
+    color:#fff; border-radius:20px; padding:22px 20px; margin-bottom:16px;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand .logo{width:52px; height:52px; background:#fff; border-radius:14px; padding:6px; flex:0 0 auto;}
+  .brand .logo svg{width:100%; height:100%; display:block;}
+  .brand h1{font-size:1.35rem; letter-spacing:.14em; line-height:1.2;}
+  .brand p{font-size:.85rem; opacity:.85;}
+  header h2{font-size:1.5rem; margin-top:16px; line-height:1.35;}
+  header .sub{opacity:.9; font-size:.95rem; margin-top:6px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px 16px; margin-bottom:16px;}
+  .card h3{font-size:1.08rem; margin-bottom:4px;}
+  .card .hint{color:var(--muted); font-size:.88rem; margin-bottom:12px;}
+  .appliance{border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px; background:#fbfcff;}
+  .appliance-head{display:flex; gap:10px; align-items:center; margin-bottom:10px;}
+  .appliance-head input[type=text]{flex:1; font-weight:600;}
+  .remove{
+    flex:0 0 auto; border:1px solid #f3c2c2; background:#fff5f5; color:#b3261e;
+    border-radius:10px; padding:8px 12px; font-size:.85rem; cursor:pointer; font-family:inherit;
+  }
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  label{display:block; font-size:.85rem; color:var(--muted); margin-bottom:4px;}
+  input[type=number], input[type=text]{
+    width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:10px;
+    font-size:1rem; font-family:inherit; background:#fff; color:var(--ink);
+  }
+  input:focus{outline:2px solid var(--blue); outline-offset:1px; border-color:var(--blue);}
+  .appliance .unit-line{margin-top:10px; font-size:.92rem; color:var(--green); font-weight:600;}
+  .btn{
+    display:block; width:100%; padding:14px; border:none; border-radius:12px;
+    background:var(--blue); color:#fff; font-size:1rem; font-weight:700;
+    cursor:pointer; font-family:inherit;
+  }
+  .btn:active{transform:scale(.99);}
+  .presets{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;}
+  .preset{
+    border:1px solid var(--line); background:#eef3ff; color:var(--ink);
+    border-radius:999px; padding:7px 13px; font-size:.86rem; cursor:pointer; font-family:inherit;
+  }
+  .result-big{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;}
+  .stat{background:#eef3ff; border-radius:14px; padding:16px 14px; text-align:center;}
+  .stat .num{font-size:1.7rem; font-weight:800; color:var(--blue); line-height:1.2;}
+  .stat.bill .num{color:var(--green);}
+  .stat .lbl{font-size:.85rem; color:var(--muted);}
+  table{width:100%; border-collapse:collapse; font-size:.93rem;}
+  th,td{padding:8px 6px; border-bottom:1px solid var(--line); text-align:left;}
+  th{color:var(--muted); font-weight:600; font-size:.85rem;}
+  td.r, th.r{text-align:right;}
+  tr.total td{font-weight:800; border-top:2px solid var(--ink); border-bottom:none; font-size:1.02rem;}
+  details{margin-top:6px;}
+  summary{cursor:pointer; font-weight:700; padding:8px 0;}
+  .rate-grid{display:grid; grid-template-columns:1fr 110px; gap:8px 12px; align-items:center; margin-top:10px;}
+  .rate-grid label{margin:0; color:var(--ink); font-size:.92rem;}
+  .note{font-size:.86rem; color:var(--muted); margin-top:12px;}
+  .note a{color:var(--blue);}
+  footer{text-align:center; color:var(--muted); font-size:.88rem; padding:8px 0 0;}
+  footer .handles{font-weight:700; color:var(--ink); margin-bottom:4px;}
+  @media (min-width:640px){
+    .grid{grid-template-columns:repeat(4,1fr);}
+    header h2{font-size:1.8rem;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <!-- WAVEFORM-এর আসল লোগো (waveform-logo.svg হুবহু) -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+          <path fill="none" stroke="#2557FF" stroke-width="96" stroke-linecap="round" stroke-linejoin="round"
+            d="M160 540
+               C184.8 437.5 208.5 340 236 340 C263.5 340 287.2 437.5 312 540
+               C336.8 642.5 360.5 740 388 740 C415.5 740 439.2 642.5 464 540
+               C488.8 437.5 512.5 340 540 340 C567.5 340 591.2 437.5 616 540
+               C640.8 642.5 664.5 740 692 740 C719.5 740 743.2 642.5 768 540
+               C792.8 437.5 816.5 340 844 340 C871.5 340 895.2 437.5 920 540"/>
+        </svg>
+      </div>
+      <div>
+        <h1>WAVEFORM</h1>
+        <p>সহজ বাংলায় ইলেকট্রনিক্স</p>
+      </div>
+    </div>
+    <h2>বিদ্যুৎ বিল ও ইউনিট ক্যালকুলেটর</h2>
+    <p class="sub">যন্ত্রের ওয়াট, প্রতিদিন কত ঘণ্টা চলে আর মাসে কত দিন — দিলেই মাসিক ইউনিট (kWh) ও আনুমানিক বিল বের হয়ে যাবে।</p>
+  </header>
+
+  <section class="card">
+    <h3>১. আপনার যন্ত্রগুলো যোগ করুন</h3>
+    <p class="hint">নিচের বোতামে চাপ দিলে সাধারণ যন্ত্র যোগ হবে, অথবা নিজের মতো করে লিখুন। ওয়াট যন্ত্রের গায়ে/লেবেলে লেখা থাকে।</p>
+    <div class="presets" id="presets"></div>
+    <div id="appliances"></div>
+    <p class="note">ফ্রিজ/এসির compressor on-off হয়, তাই কার্যকর চলার ঘণ্টা বসান; inverter এসিতে watt কমবেশি হয়।</p>
+    <button class="btn" id="addBtn" type="button" style="margin-top:12px;">＋ আরেকটা যন্ত্র যোগ করুন</button>
+  </section>
+
+  <section class="card">
+    <h3>২. সংযোগের তথ্য</h3>
+    <p class="hint">ডিমান্ড চার্জ অনুমোদিত লোড (kW) অনুযায়ী আসে — বিলের কাগজে লেখা থাকে, সাধারণ বাসায় ২ kW। মিটার ভাড়া কোম্পানি অনুযায়ী বদলায়, প্রিপেইডে না থাকলে ০ বসান।</p>
+    <div class="grid" style="grid-template-columns:1fr 1fr;">
+      <div>
+        <label for="loadKw">অনুমোদিত লোড (kW)</label>
+        <input type="number" id="loadKw" value="2" min="0" step="0.5" inputmode="decimal">
+      </div>
+      <div>
+        <label for="meterRent">মিটার ভাড়া (টাকা/মাস)</label>
+        <input type="number" id="meterRent" value="40" min="0" step="1" inputmode="decimal">
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-live="polite">
+    <h3>৩. ফলাফল — আনুমানিক মাসিক হিসাব</h3>
+    <p class="hint">সূত্র: ইউনিট = (ওয়াট ÷ ১০০০) × ঘণ্টা × দিন × সংখ্যা। বিল আবাসিক স্ল্যাব রেটে ধাপে ধাপে হিসাব করা।</p>
+    <div class="result-big">
+      <div class="stat">
+        <div class="num" id="totalUnits">০</div>
+        <div class="lbl">মোট ইউনিট / মাস (kWh)</div>
+      </div>
+      <div class="stat bill">
+        <div class="num" id="totalBill">৳০</div>
+        <div class="lbl">আনুমানিক বিল / মাস</div>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>খাত</th><th class="r">ইউনিট</th><th class="r">দর (৳)</th><th class="r">টাকা</th></tr></thead>
+      <tbody id="breakdown"></tbody>
+    </table>
+    <p class="note" id="extraInfo"></p>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>রেট বদলাতে চান? (স্ল্যাব রেট এখানে বদলানো যাবে)</summary>
+      <p class="note">নিচের রেটগুলো বসানো আছে বাংলাদেশ এনার্জি রেগুলেটরি কমিশন (BERC)-এর আবাসিক (LT-A) মূল্যহার অনুযায়ী — ৩ জুন ২০২৬-এর আদেশ ও ৪ জুন ২০২৬-এর সংশোধনী, জুন ২০২৬-এর বিল থেকে কার্যকর। রেট বদলালে এখানে নতুন রেট বসিয়ে নিলেই হিসাব বদলে যাবে।</p>
+      <div class="rate-grid" id="rateGrid"></div>
+    </details>
+    <p class="note">
+      <strong>সূত্র:</strong> BERC আবাসিক (LT-A) ট্যারিফ, জুন ২০২৬ থেকে কার্যকর (৩ জুন ২০২৬-এর আদেশ; ৪ জুনের সংশোধনীতে লাইফলাইন ৪.৬৩ ও প্রথম ধাপ ৫.২৬ টাকাই রাখা হয়)। যাচাই: ২৫ ডিসেম্বর ২০২৬।
+      ডিমান্ড চার্জ ৪২ টাকা/kW, VAT ৫%।<br>
+      এটা আনুমানিক হিসাব — আসল বিলে মিটার রিডিং, বকেয়া, জরিমানা বা অন্য চার্জ থাকলে অঙ্ক বদলাতে পারে।
+    </p>
+  </section>
+
+  <footer>
+    <div class="handles">waveformbd.tech | Facebook @Waveformbd | YouTube @WaveformBD</div>
+    <div>WAVEFORM — সহজ বাংলায় ইলেকট্রনিক্স, মেশিন আর ইলেকট্রিক্যাল</div>
+  </footer>
+
+</div>
+
+<script>
+"use strict";
+/* ===== হিসাবের মূল অংশ (যাচাইযোগ্য) ===== */
+// স্ল্যাব: [সর্বোচ্চ ইউনিট, টাকা/ইউনিট] — লাইফলাইন আলাদা
+var DEFAULT_RATES = {
+  lifeline: 4.63,        // মোট ব্যবহার ৫০ ইউনিট বা কম হলে সব ইউনিটে
+  slabs: [
+    [75, 5.26],
+    [200, 8.50],
+    [300, 9.10],
+    [400, 9.62],
+    [600, 15.01],
+    [Infinity, 17.35]
+  ],
+  demandPerKw: 42,
+  vatPercent: 5
+};
+
+function applianceUnits(watt, hoursPerDay, daysPerMonth, qty) {
+  return (watt / 1000) * hoursPerDay * daysPerMonth * qty;
+}
+
+// মোট ইউনিট থেকে স্ল্যাব অনুযায়ী এনার্জি চার্জের ভাঙন
+function energyBreakdown(totalUnits, rates) {
+  var rows = [];
+  if (totalUnits <= 0) return rows;
+  if (totalUnits <= 50) {
+    rows.push({ label: "লাইফলাইন (০–৫০ ইউনিট)", units: totalUnits, rate: rates.lifeline, amount: totalUnits * rates.lifeline });
+    return rows;
+  }
+  var prev = 0, remaining = totalUnits;
+  var names = ["ধাপ ১ (০–৭৫)", "ধাপ ২ (৭৬–২০০)", "ধাপ ৩ (২০১–৩০০)", "ধাপ ৪ (৩০১–৪০০)", "ধাপ ৫ (৪০১–৬০০)", "ধাপ ৬ (৬০০-এর বেশি)"];
+  for (var i = 0; i < rates.slabs.length && remaining > 0; i++) {
+    var cap = rates.slabs[i][0], rate = rates.slabs[i][1];
+    var inSlab = Math.min(remaining, cap - prev);
+    if (inSlab > 0) rows.push({ label: names[i], units: inSlab, rate: rate, amount: inSlab * rate });
+    remaining -= inSlab;
+    prev = cap;
+  }
+  return rows;
+}
+
+function calculateBill(totalUnits, loadKw, meterRent, rates) {
+  var rows = energyBreakdown(totalUnits, rates);
+  var energy = rows.reduce(function (s, r) { return s + r.amount; }, 0);
+  var demand = loadKw * rates.demandPerKw;
+  var subtotal = energy + demand + meterRent;
+  var vat = subtotal * rates.vatPercent / 100;
+  return { rows: rows, energy: energy, demand: demand, meterRent: meterRent, subtotal: subtotal, vat: vat, total: subtotal + vat };
+}
+/* ===== হিসাবের মূল অংশ শেষ ===== */
+
+var PRESETS = [
+  { name: "সিলিং ফ্যান", watt: 75, hours: 12 },
+  { name: "LED বাতি", watt: 12, hours: 6 },
+  { name: "ফ্রিজ", watt: 150, hours: 10 },
+  { name: "টিভি", watt: 80, hours: 5 },
+  { name: "এসি (১.৫ টন)", watt: 1500, hours: 6 },
+  { name: "ওয়াটার পাম্প", watt: 750, hours: 1 },
+  { name: "রাইস কুকার", watt: 700, hours: 1 },
+  { name: "ওয়াশিং মেশিন", watt: 500, hours: 1 },
+  { name: "কম্পিউটার", watt: 200, hours: 6 },
+  { name: "রাউটার", watt: 10, hours: 24 }
+];
+
+var bn = function (n, digits) {
+  return n.toLocaleString("bn-BD", { minimumFractionDigits: digits || 0, maximumFractionDigits: digits || 0 });
+};
+var money = function (n) { return "৳" + bn(n, 2); };
+
+var appliancesEl = document.getElementById("appliances");
+
+function addAppliance(name, watt, hours, days, qty) {
+  var div = document.createElement("div");
+  div.className = "appliance";
+  div.innerHTML =
+    '<div class="appliance-head">' +
+      '<input type="text" class="a-name" placeholder="যন্ত্রের নাম" aria-label="যন্ত্রের নাম">' +
+      '<button type="button" class="remove">বাদ দিন</button>' +
+    '</div>' +
+    '<div class="grid">' +
+      '<div><label>ওয়াট (W)</label><input type="number" class="a-watt" min="0" step="1" inputmode="decimal"></div>' +
+      '<div><label>প্রতিদিন ঘণ্টা</label><input type="number" class="a-hours" min="0" max="24" step="0.5" inputmode="decimal"></div>' +
+      '<div><label>মাসে দিন</label><input type="number" class="a-days" min="0" max="31" step="1" inputmode="numeric"></div>' +
+      '<div><label>সংখ্যা</label><input type="number" class="a-qty" min="1" step="1" inputmode="numeric"></div>' +
+    '</div>' +
+    '<div class="unit-line"></div>';
+  div.querySelector(".a-name").value = name || "";
+  div.querySelector(".a-watt").value = watt != null ? watt : "";
+  div.querySelector(".a-hours").value = hours != null ? hours : "";
+  div.querySelector(".a-days").value = days != null ? days : 30;
+  div.querySelector(".a-qty").value = qty != null ? qty : 1;
+  div.querySelector(".remove").addEventListener("click", function () { div.remove(); update(); });
+  div.addEventListener("input", update);
+  appliancesEl.appendChild(div);
+  update();
+}
+
+function readRates() {
+  var get = function (id, fallback) {
+    var v = parseFloat(document.getElementById(id).value);
+    return isNaN(v) || v < 0 ? fallback : v;
+  };
+  return {
+    lifeline: get("rate-lifeline", DEFAULT_RATES.lifeline),
+    slabs: [
+      [75, get("rate-s1", 5.26)],
+      [200, get("rate-s2", 8.50)],
+      [300, get("rate-s3", 9.10)],
+      [400, get("rate-s4", 9.62)],
+      [600, get("rate-s5", 15.01)],
+      [Infinity, get("rate-s6", 17.35)]
+    ],
+    demandPerKw: get("rate-demand", 42),
+    vatPercent: get("rate-vat", 5)
+  };
+}
+
+function buildRateEditor() {
+  var fields = [
+    ["rate-lifeline", "লাইফলাইন (মোট ≤ ৫০ ইউনিট) — টাকা/ইউনিট", DEFAULT_RATES.lifeline],
+    ["rate-s1", "ধাপ ১: ০–৭৫ ইউনিট — টাকা/ইউনিট", 5.26],
+    ["rate-s2", "ধাপ ২: ৭৬–২০০ ইউনিট — টাকা/ইউনিট", 8.50],
+    ["rate-s3", "ধাপ ৩: ২০১–৩০০ ইউনিট — টাকা/ইউনিট", 9.10],
+    ["rate-s4", "ধাপ ৪: ৩০১–৪০০ ইউনিট — টাকা/ইউনিট", 9.62],
+    ["rate-s5", "ধাপ ৫: ৪০১–৬০০ ইউনিট — টাকা/ইউনিট", 15.01],
+    ["rate-s6", "ধাপ ৬: ৬০০-এর বেশি — টাকা/ইউনিট", 17.35],
+    ["rate-demand", "ডিমান্ড চার্জ — টাকা/kW", 42],
+    ["rate-vat", "VAT — শতাংশ (%)", 5]
+  ];
+  var grid = document.getElementById("rateGrid");
+  fields.forEach(function (f) {
+    var label = document.createElement("label");
+    label.htmlFor = f[0]; label.textContent = f[1];
+    var input = document.createElement("input");
+    input.type = "number"; input.id = f[0]; input.value = f[2];
+    input.min = "0"; input.step = "0.01"; input.inputMode = "decimal";
+    input.addEventListener("input", update);
+    grid.appendChild(label); grid.appendChild(input);
+  });
+}
+
+function update() {
+  var totalUnits = 0;
+  document.querySelectorAll(".appliance").forEach(function (div) {
+    var watt = parseFloat(div.querySelector(".a-watt").value) || 0;
+    var hours = parseFloat(div.querySelector(".a-hours").value) || 0;
+    var days = parseFloat(div.querySelector(".a-days").value) || 0;
+    var qty = parseFloat(div.querySelector(".a-qty").value) || 0;
+    var units = applianceUnits(watt, hours, days, qty);
+    totalUnits += units;
+    div.querySelector(".unit-line").textContent =
+      units > 0 ? "≈ মাসে " + bn(units, 2) + " ইউনিট" : "";
+  });
+
+  var loadKw = parseFloat(document.getElementById("loadKw").value) || 0;
+  var meterRent = parseFloat(document.getElementById("meterRent").value) || 0;
+  var rates = readRates();
+  var bill = calculateBill(totalUnits, loadKw, meterRent, rates);
+
+  document.getElementById("totalUnits").textContent = bn(totalUnits, totalUnits % 1 ? 1 : 0);
+  document.getElementById("totalBill").textContent = money(bill.total);
+
+  var html = "";
+  bill.rows.forEach(function (r) {
+    html += "<tr><td>" + r.label + "</td><td class='r'>" + bn(r.units, 2) + "</td><td class='r'>" + bn(r.rate, 2) + "</td><td class='r'>" + money(r.amount) + "</td></tr>";
+  });
+  html += "<tr><td>ডিমান্ড চার্জ (" + bn(loadKw, loadKw % 1 ? 1 : 0) + " kW × " + bn(rates.demandPerKw, 0) + " টাকা)</td><td class='r'>—</td><td class='r'>—</td><td class='r'>" + money(bill.demand) + "</td></tr>";
+  if (meterRent > 0) html += "<tr><td>মিটার ভাড়া</td><td class='r'>—</td><td class='r'>—</td><td class='r'>" + money(meterRent) + "</td></tr>";
+  html += "<tr><td>VAT (" + bn(rates.vatPercent, 0) + "%)</td><td class='r'>—</td><td class='r'>—</td><td class='r'>" + money(bill.vat) + "</td></tr>";
+  html += "<tr class='total'><td>মোট আনুমানিক বিল</td><td class='r'>" + bn(totalUnits, 2) + "</td><td class='r'>—</td><td class='r'>" + money(bill.total) + "</td></tr>";
+  document.getElementById("breakdown").innerHTML = html;
+
+  document.getElementById("extraInfo").textContent = totalUnits > 0
+    ? "প্রতিদিন গড়ে ≈ " + bn(totalUnits / 30, 2) + " ইউনিট, সব চার্জ মিলিয়ে গড়ে প্রতি ইউনিট ≈ " + money(bill.total / totalUnits) + "।"
+    : "যন্ত্র যোগ করলেই হিসাব দেখা যাবে।";
+}
+
+// প্রিসেট বোতাম
+var presetsEl = document.getElementById("presets");
+PRESETS.forEach(function (p) {
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "preset";
+  b.textContent = "＋ " + p.name + " (" + p.watt + "W)";
+  b.addEventListener("click", function () { addAppliance(p.name, p.watt, p.hours, 30, 1); });
+  presetsEl.appendChild(b);
+});
+
+document.getElementById("addBtn").addEventListener("click", function () { addAppliance("", "", "", 30, 1); });
+document.getElementById("loadKw").addEventListener("input", update);
+document.getElementById("meterRent").addEventListener("input", update);
+
+buildRateEditor();
+// উদাহরণ দিয়ে শুরু: ফ্যান + বাতি + ফ্রিজ
+addAppliance("সিলিং ফ্যান", 75, 12, 30, 2);
+addAppliance("LED বাতি", 12, 6, 30, 4);
+addAppliance("ফ্রিজ", 150, 10, 30, 1);
+update();
+</script>
+</body>
+</html>
